@@ -1,0 +1,40 @@
+import { CheckCircle, WarningCircle } from '@phosphor-icons/react';
+import { AnimatePresence } from 'motion/react';
+import { Glass } from '../glass/Glass';
+import { dismiss, useToast } from '../lib/toast';
+
+export function Toaster() {
+  const t = useToast();
+  return (
+    <div className="toast-wrap" aria-live="polite">
+      <AnimatePresence mode="popLayout">
+        {t && (
+          <Glass
+            key={t.id}
+            radius="pill"
+            tone="dense"
+           
+            className="toast"
+            initial={{ y: -24, opacity: 0, scale: 0.92 }}
+            animate={{ y: 0, opacity: 1, scale: 1 }}
+            exit={{ y: -16, opacity: 0, scale: 0.96 }}
+            transition={{ type: 'spring', stiffness: 460, damping: 30 }}
+          >
+            {t.tone === 'warn' ? <WarningCircle size={20} className="ember" weight="fill" /> : <CheckCircle size={20} className="mint" weight="fill" />}
+            <span className={t.action ? '' : 'only-text'}>{t.text}</span>
+            {t.action && (
+              <button
+                onClick={() => {
+                  t.action!.run();
+                  dismiss();
+                }}
+              >
+                {t.action.label}
+              </button>
+            )}
+          </Glass>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
