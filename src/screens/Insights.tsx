@@ -1,4 +1,3 @@
-import { motion } from 'motion/react';
 import { useMemo } from 'react';
 import { Amount } from '../components/Amount';
 import { tintFor } from '../components/Items';
@@ -79,13 +78,11 @@ export function Insights({ items, currency, onOpen }: { items: Item[]; currency:
       <div className="card">
         <div className="month-bars">
           {months.map((x, i) => (
-            <motion.div
+            <div
               key={x.m}
               className={`month-bar ${i === 0 ? 'now' : ''}`}
               title={`${monthYear(x.m)}: ${money(x.total, currency)}`}
-              initial={{ height: 0 }}
-              animate={{ height: `${(x.total / peak) * 100}%` }}
-              transition={{ type: 'spring', stiffness: 140, damping: 20, delay: i * 0.03 }}
+              style={{ height: `${(x.total / peak) * 100}%`, animationDelay: `${i * 0.02}s` }}
             />
           ))}
         </div>
@@ -112,11 +109,8 @@ export function Insights({ items, currency, onOpen }: { items: Item[]; currency:
                 <span>{name}</span>
                 <span className="num muted">{money(Math.round(c.total), currency)}</span>
                 <div className="meter">
-                  <motion.span
-                    style={{ background: `linear-gradient(90deg, color-mix(in oklab, ${c.color} 70%, black), ${c.color})`, boxShadow: `0 0 12px ${c.color}55` }}
-                    initial={{ width: 0 }}
-                    animate={{ width: `${(c.total / catMax) * 100}%` }}
-                    transition={{ type: 'spring', stiffness: 120, damping: 22, delay: i * 0.04 }}
+                  <span
+                    style={{ width: `${(c.total / catMax) * 100}%`, animationDelay: `${i * 0.03}s`, background: `linear-gradient(90deg, color-mix(in oklab, ${c.color} 70%, black), ${c.color})`, boxShadow: `0 0 12px ${c.color}55` }}
                   />
                 </div>
               </div>
@@ -171,11 +165,8 @@ export function Insights({ items, currency, onOpen }: { items: Item[]; currency:
                       <span className="muted num">{Math.round(s.progress * 100)}%</span>
                     </div>
                     <div className="meter">
-                      <motion.span
-                        style={{ background: `linear-gradient(90deg, color-mix(in oklab, ${tintFor(l)} 60%, black), ${tintFor(l)})` }}
-                        initial={{ width: 0 }}
-                        animate={{ width: `${s.progress * 100}%` }}
-                        transition={{ type: 'spring', stiffness: 110, damping: 22 }}
+                      <span
+                        style={{ width: `${s.progress * 100}%`, background: `linear-gradient(90deg, color-mix(in oklab, ${tintFor(l)} 60%, black), ${tintFor(l)})` }}
                       />
                     </div>
                   </button>

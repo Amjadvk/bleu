@@ -5,10 +5,6 @@
   --ink-2: rgba(226, 232, 242, 0.62);
   --ink-3: rgba(226, 232, 242, 0.4);
   --line: rgba(255, 255, 255, 0.07);
-  --line-2: rgba(255, 255, 255, 0.11);
-  --surface: rgba(255, 255, 255, 0.035);
-  --surface-2: rgba(255, 255, 255, 0.06);
-  --surface-3: rgba(255, 255, 255, 0.09);
   --ember: #ff8a4c;
   --mint: #74dba6;
   --bleu: #a8c6ff;
@@ -16,11 +12,10 @@
 
   --r-lg: 28px;
   --r-md: 20px;
-  --r-sm: 14px;
 
   --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', system-ui, sans-serif;
-  --spring: cubic-bezier(0.2, 0.9, 0.25, 1.15);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --pop: cubic-bezier(0.3, 1.9, 0.5, 1);
 
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -84,15 +79,6 @@ textarea {
   font-feature-settings: 'tnum';
 }
 
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
 /* ---------------------------------------------------------- Wallpaper */
 
 /* Bleu's soft colour glows, painted by glass/engine.ts so the glass can bend them. */
@@ -118,15 +104,7 @@ textarea {
     0 2px 6px -2px rgba(0, 0, 0, 0.35);
 }
 
-.glass-defs {
-  position: absolute;
-  width: 0;
-  height: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-/* the refracted wallpaper, drawn by engine.ts */
+/* what's behind, bent: drawn by engine.ts */
 .glass-canvas {
   position: absolute;
   inset: 0;
@@ -136,8 +114,11 @@ textarea {
   border-radius: inherit;
   pointer-events: none;
 }
-/* the shader draws the rim, sheen and press light itself (CRYSTAL's zero-frost recipe:
-   no CSS layers on top, which would turn the clear glass milky) */
+/* under the canvas: keeps text readable should the shader ever fail */
+.glass-gl.glass-dense {
+  background: rgba(20, 23, 30, 0.94);
+}
+/* the shader draws the rim, glow and touch light itself */
 .glass-gl::before,
 .glass-gl::after {
   display: none;
@@ -202,24 +183,25 @@ textarea {
   background: radial-gradient(120% 60% at 30% 0%, rgba(255, 255, 255, 0.07), transparent 60%);
 }
 
-.glass-shine::after {
-  background:
-    radial-gradient(160px circle at var(--mx, 30%) var(--my, 0%), rgba(255, 255, 255, 0.1), transparent 70%),
-    radial-gradient(120% 60% at 30% 0%, rgba(255, 255, 255, 0.06), transparent 60%);
+.glass-press {
+  touch-action: none;
+}
+/* the dock's canvas: its glass, lens and labels in one drawing */
+.glass-stage {
+  position: absolute;
+  inset: -44px 0 calc(-14px - var(--safe-bottom));
+  width: 100%;
+  height: calc(100% + 58px + var(--safe-bottom));
+  pointer-events: none;
+}
+.glass-staged {
+  box-shadow: none; /* the canvas draws it */
 }
 
-/* pressed: the glass fills with light around the finger */
-.glass-down::after {
-  background:
-    radial-gradient(90px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.26), transparent 75%),
-    radial-gradient(120% 60% at 30% 0%, rgba(255, 255, 255, 0.1), transparent 60%);
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.45),
-    inset 0 -1px 1px rgba(255, 255, 255, 0.12),
-    inset 0 0 18px rgba(255, 255, 255, 0.08);
-}
-.glass::after {
-  transition: background 0.25s var(--ease), box-shadow 0.25s var(--ease);
+/* in the picture of the page that floating glass bends, a light panel stands in for glass */
+.glass-capture .glass-gl {
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
 }
 
 @media (prefers-reduced-transparency: reduce) {
@@ -399,6 +381,9 @@ textarea {
   position: absolute;
   inset: 0 auto 0 0;
   border-radius: inherit;
+  transform-origin: 0 50%;
+  animation: grow-x 0.7s var(--ease) backwards;
+  transition: width 0.5s var(--ease);
   background: linear-gradient(90deg, rgba(255, 255, 255, 0.55), #fff);
   box-shadow: 0 0 12px rgba(255, 255, 255, 0.4);
 }
@@ -445,19 +430,6 @@ textarea {
   letter-spacing: -0.03em;
 }
 
-.add-bar {
-  margin-top: 12px;
-  width: 100%;
-  height: 52px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  color: var(--ink);
-  font-size: 15px;
-  font-weight: 500;
-}
-
 /* ---------------------------------------------------------- Alerts */
 
 .alert {
@@ -470,8 +442,6 @@ textarea {
   background:
     linear-gradient(90deg, rgba(255, 138, 76, 0.16), rgba(255, 138, 76, 0.04)),
     rgba(12, 15, 22, 0.72);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
   box-shadow: inset 0 0 0 1px rgba(255, 138, 76, 0.22);
   width: 100%;
   text-align: left;
@@ -640,35 +610,25 @@ textarea {
 
 .seg {
   position: relative;
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
   padding: 4px;
   height: 44px;
 }
-.seg button {
+.seg-cell {
   position: relative;
   z-index: 1;
-  font-size: 14px;
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  white-space: nowrap;
   font-weight: 500;
   color: var(--ink-2);
-  transition: color 0.25s var(--ease);
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 4px;
 }
-.seg button[aria-selected='true'] {
+.seg-cell.lens-on {
   color: var(--ink);
-}
-.seg-pill {
-  position: absolute;
-  inset: 0;
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.12);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    0 4px 12px -4px rgba(0, 0, 0, 0.5);
 }
 .seg-count {
   font-size: 12px;
@@ -785,7 +745,7 @@ textarea {
   padding: 0 18px;
   pointer-events: none;
 }
-.dock > * {
+.dock > .glass {
   pointer-events: auto;
 }
 .tabbar {
@@ -795,14 +755,44 @@ textarea {
   flex: 1;
   max-width: 340px;
 }
-.tab-track {
+.lens-track {
   position: relative;
-  display: flex;
+  width: 100%;
   height: 100%;
-  touch-action: none;
+  touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
+}
+.lens-cells {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  width: 100%;
+  height: 100%;
+}
+/* what the canvas draws its labels from */
+.lens-pictures {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.lens-pictures > .lens-cells {
+  position: absolute;
+  inset: 0;
+}
+.lens-pictured * {
+  color: transparent !important;
+}
+.glass-capture .lens-pictured * {
+  color: var(--ink-2) !important;
+}
+.glass-capture .seg .lens-pictures {
+  display: none;
+}
+.tabbar .lens-track {
+  touch-action: none;
 }
 .tab {
   position: relative;
@@ -815,68 +805,20 @@ textarea {
   gap: 2px;
   font-size: 11px;
   font-weight: 500;
-  color: var(--ink-2);
-  transition: color 0.25s var(--ease);
+  color: rgba(240, 244, 250, 0.84);
 }
-/* ---- the lens: the selected tab, and a magnifying bubble while pressed */
-.tab-lens {
+/* ---- the lens on the current choice, without WebGL */
+.lens {
   position: absolute;
   left: 0;
   top: 0;
-  z-index: 2;
+  height: 100%;
   border-radius: 9999px;
   pointer-events: none;
-  will-change: transform, width, height;
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
-.tab-lens-rest,
-.tab-lens-glass {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-}
-.tab-lens-rest {
-  background: rgba(255, 255, 255, 0.11);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
-}
-/* pressed: clear glass with a bright rim and the colour fringe real glass shows at its edge */
-.tab-lens-glass {
-  z-index: 2;
-  background:
-    radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.14), transparent 55%),
-    rgba(255, 255, 255, 0.035);
-  box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.7),
-    inset 0 -1px 1px rgba(255, 255, 255, 0.3),
-    inset 5px 0 7px -3px rgba(255, 70, 150, 0.6),
-    inset -5px 0 7px -3px rgba(60, 200, 255, 0.6),
-    inset 0 -5px 8px -4px rgba(120, 110, 255, 0.45),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.16),
-    0 10px 28px -6px rgba(0, 0, 0, 0.55);
-}
-.tab-lens-row {
-  position: absolute;
-  left: 0;
-  top: 0;
-  overflow: visible;
-}
-.tab-lens-zoom {
-  display: flex;
-  width: 100%;
-  height: 100%;
-}
-.tab-lens {
-  overflow: hidden;
-  isolation: isolate;
-}
-/* the shader draws the lens's glass; these layers are for the CSS fallback */
-.tab-lens.glass-gl .tab-lens-rest,
-.tab-lens.glass-gl .tab-lens-glass {
-  display: none;
-}
-.tab-lens.glass-gl {
-  box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.6);
-}
-.tab-on {
+.tab.lens-on {
   color: var(--bleu);
 }
 .fab {
@@ -906,14 +848,14 @@ textarea {
   display: flex;
   align-items: flex-end;
   justify-content: center;
+  padding: 0 6px 6px; /* floats free of the screen's edges, like iOS 26 */
   pointer-events: none;
 }
 .sheet {
   pointer-events: auto;
   width: 100%;
   max-width: 480px;
-  max-height: calc(var(--vv-h, 100dvh) - var(--safe-top) - 12px);
-  border-radius: 34px 34px 0 0;
+  max-height: calc(var(--vv-h, 100dvh) - var(--safe-top) - 18px);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -921,9 +863,6 @@ textarea {
 @media (min-width: 520px) {
   .sheet-wrap {
     padding-bottom: 16px;
-  }
-  .sheet {
-    border-radius: 34px;
   }
 }
 .sheet-grab {
@@ -961,7 +900,7 @@ textarea {
   flex: 1;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 4px 18px calc(var(--safe-bottom) + 24px);
+  padding: 4px 14px calc(var(--safe-bottom) + 24px);
 }
 .round-btn {
   width: 40px;
@@ -1051,25 +990,39 @@ textarea {
 .switch {
   position: relative;
   flex: none;
-  width: 50px;
-  height: 30px;
-  border-radius: 30px;
+  width: 62px;
+  height: 28px;
+  border-radius: 28px;
   padding: 2px;
-  display: flex;
-  justify-content: flex-start;
-  background: rgba(255, 255, 255, 0.14);
-  transition: background 0.22s var(--ease);
+  display: block;
+  background: rgba(255, 255, 255, 0.16);
+  transition: background 0.25s var(--ease);
+  touch-action: pan-y;
 }
 .switch[aria-checked='true'] {
-  justify-content: flex-end;
   background: var(--mint);
 }
+/* held, the white melts away and leaves a drop of clear glass larger than the track */
 .switch-knob {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
+  position: relative;
+  display: block;
+  width: 38px;
+  height: 24px;
+  border-radius: 24px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.04) 45%, rgba(255, 255, 255, 0.16));
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.85),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.5),
+    inset 2px 0 3px -1px rgba(255, 120, 170, 0.45),
+    inset -2px 0 3px -1px rgba(110, 200, 255, 0.5),
+    inset 0 0 5px rgba(255, 255, 255, 0.35),
+    0 3px 8px rgba(0, 0, 0, 0.3);
+}
+.switch-solid {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
   background: #fff;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
 }
 .field-add {
   height: 30px;
@@ -1513,6 +1466,8 @@ textarea {
   padding: 16px 16px 0;
 }
 .month-bar {
+  transform-origin: 50% 100%;
+  animation: grow-y 0.6s var(--ease) backwards;
   border-radius: 6px 6px 3px 3px;
   background: rgba(255, 255, 255, 0.16);
   min-height: 4px;
@@ -1651,7 +1606,7 @@ textarea {
   height: min(760px, calc(var(--vv-h, 100dvh) - var(--safe-top) - 40px));
 }
 
-/* scroll edge: content softly fades and blurs under the status bar */
+/* scroll edge: content softly fades under the status bar */
 .top-fade {
   position: fixed;
   top: 0;
@@ -1661,8 +1616,6 @@ textarea {
   z-index: 30;
   pointer-events: none;
   background: linear-gradient(180deg, rgba(5, 7, 11, 0.92), rgba(5, 7, 11, 0));
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
   -webkit-mask: linear-gradient(180deg, #000 55%, transparent);
   mask: linear-gradient(180deg, #000 55%, transparent);
 }
@@ -1675,4 +1628,91 @@ textarea {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* small buttons on glass: a hairline of light at the rim, and a swell under the finger */
+.round-btn,
+.text-btn:not(.primary),
+.toast button {
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.22),
+    inset 0 -0.5px 0.5px rgba(255, 255, 255, 0.1),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.07);
+}
+.round-btn,
+.text-btn,
+.toast button {
+  transition: scale 0.45s var(--pop), background-color 0.3s var(--ease);
+}
+.round-btn:active,
+.text-btn:active:not(:disabled, [aria-disabled='true']),
+.toast button:active {
+  scale: 1.09;
+  transition-duration: 0.18s;
+}
+.round-btn:active,
+.text-btn:not(.primary):active,
+.toast button:active {
+  background-color: rgba(255, 255, 255, 0.2);
+}
+@media (prefers-reduced-motion: reduce) {
+  .round-btn:active,
+  .text-btn:active,
+  .toast button:active {
+    scale: 1 !important;
+  }
+}
+
+/* Entrances and idle motion. Only transform and opacity, in CSS, so Safari runs them
+   by itself: they stay smooth while a new screen is being built. */
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+@keyframes bob {
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
+.page-in {
+  animation: page-in 0.32s var(--ease) backwards;
+}
+.bubble-in {
+  display: block;
+  animation: pop 0.5s var(--pop) backwards;
+}
+.bob {
+  display: block;
+  animation: bob 3.4s ease-in-out infinite;
+}
+.glass-capture * {
+  animation: none !important;
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-in,
+  .bubble-in,
+  .bob,
+  .month-bar,
+  .meter > span {
+    animation: none;
+  }
 }

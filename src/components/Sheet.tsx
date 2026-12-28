@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useDragControls } from 'motion/react';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Glass } from '../glass/Glass';
 
 interface Props {
@@ -13,12 +13,24 @@ interface Props {
   id?: string;
   /** Keeps a steady height while the content changes */
   tall?: boolean;
+  /** Grows out of the dock's + button and shrinks back into it */
+  fromAdd?: boolean;
 }
 
+// the + button's centre, seen from the sheet
+const AT_ADD = { transformOrigin: 'calc(100% - 44px) calc(100% - var(--safe-bottom) - 40px)' };
 const spring = { type: 'spring' as const, damping: 36, stiffness: 380, mass: 0.9 };
 
-export function Sheet({ open, onClose, title, left, right, children, id, tall }: Props) {
+export function Sheet({ open, onClose, title, left, right, children, id, tall, fromAdd }: Props) {
   const drag = useDragControls();
+  // decided when it opens, so that it leaves the way it came
+  const [grows, setGrows] = useState(false);
+  const [wasOpen, setWasOpen] = useState(false);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setGrows(!!fromAdd);
+  }
+  const away = grows ? { scale: 0.14, opacity: 0, y: 0 } : { y: '105%' };
 
   useEffect(() => {
     if (!open) return;
@@ -59,13 +71,14 @@ export function Sheet({ open, onClose, title, left, right, children, id, tall }:
             role="dialog"
             aria-modal="true"
             tone="dense"
-            radius={34}
-           
+            layer="float"
+            radius={44}
+            style={grows ? AT_ADD : undefined}
             className={`sheet ${tall ? 'sheet-tall' : ''}`}
-            initial={{ y: '105%' }}
-            animate={{ y: 0 }}
-            exit={{ y: '105%' }}
-            transition={spring}
+            initial={away}
+            animate={{ y: 0, scale: 1, opacity: 1 }}
+            exit={away}
+            transition={grows ? { ...spring, damping: 30, opacity: { duration: 0.09 } } : spring}
             drag="y"
             dragListener={false}
             dragControls={drag}

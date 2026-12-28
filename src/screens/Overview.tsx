@@ -8,6 +8,7 @@ import { LoanCard, NextCard, SubRow, tintStyle } from '../components/Items';
 import { Logo } from '../components/Logo';
 import { LogoCluster } from '../components/LogoCluster';
 import { Glass } from '../glass/Glass';
+import { LensBar } from '../glass/LensBar';
 import { monthName, monthYear, relative, today } from '../lib/date';
 import { debtStatus, isSettled, leftOf, paidOf, sortDebts, urgentDebts } from '../lib/debts';
 import type { Debt, Item } from '../lib/model';
@@ -64,6 +65,7 @@ export function Overview({ items, debts, currency, onOpen, onOpenDebt, onAdd, on
 
   const debtList = useMemo(() => sortDebts(debts), [debts]);
   const openDebts = debtList.filter((d) => !isSettled(d));
+  const counts = { sub: subs.length, emi: loans.length, debt: openDebts.length };
   const dueDebts = useMemo(() => urgentDebts(debts), [debts]);
 
   if (!items.length && !debts.length) return <Empty onAdd={onAdd} onRestore={onRestore} />;
@@ -104,7 +106,7 @@ export function Overview({ items, debts, currency, onOpen, onOpenDebt, onAdd, on
               </div>
               <Amount value={p.total} currency={currency} max={parts.length > 1 ? 32 : 40} />
               <div className="meter" role="progressbar" aria-label={`${p.label} paid`} aria-valuenow={Math.round((p.total ? p.paid / p.total : 0) * 100)} aria-valuemin={0} aria-valuemax={100}>
-                <motion.span initial={{ width: 0 }} animate={{ width: `${(p.total ? p.paid / p.total : 0) * 100}%` }} transition={{ type: 'spring', stiffness: 90, damping: 20, delay: 0.15 + n * 0.08 }} />
+                <span style={{ width: `${(p.total ? p.paid / p.total : 0) * 100}%`, animationDelay: `${n * 0.06}s` }} />
               </div>
             </div>
           ))}
@@ -118,7 +120,7 @@ export function Overview({ items, debts, currency, onOpen, onOpenDebt, onAdd, on
         </div>
       </section>
 
-      <AnimatePresence>
+      <AnimatePresence initial={false}>
         {late.map((d) => (
           <motion.div key={d.item.id} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
             <div className="alert" style={tintStyle(d.item)}>
@@ -167,16 +169,26 @@ export function Overview({ items, debts, currency, onOpen, onOpenDebt, onAdd, on
       )}
 
       <div style={{ marginTop: 26 }}>
-        <Glass radius="pill" className="seg" role="tablist">
-          {(['sub', 'emi', 'debt'] as const).map((k) => (
-            <button key={k} role="tab" aria-selected={seg === k} onClick={() => setSeg(k)}>
-              {seg === k && <motion.span layoutId="seg-pill" className="seg-pill" transition={{ type: 'spring', stiffness: 460, damping: 34 }} />}
-              <span style={{ position: 'relative' }}>{SEG_LABEL[k]}</span>
-              <span className="seg-count num" style={{ position: 'relative' }}>
-                {k === 'sub' ? subs.length : k === 'emi' ? loans.length : openDebts.length}
-              </span>
-            </button>
-          ))}
+        <Glass radius="pill" className="seg">
+          <LensBar
+            options={(['sub', 'emi', 'debt'] as const).map((k) => ({
+              id: k,
+              label: SEG_LABEL[k],
+              view: () => (
+                <>
+                  <span>{SEG_LABEL[k]}</span>
+                  <span className="seg-count num">{counts[k]}</span>
+                </>
+              ),
+            }))}
+            value={seg}
+            onChange={setSeg}
+            cell="seg-cell"
+            look={Object.values(counts).join()}
+            growX={16}
+            growY={14}
+            zoom={0.12}
+          />
         </Glass>
       </div>
 
@@ -290,15 +302,13 @@ function Empty({ onAdd, onRestore }: { onAdd: () => void; onRestore: () => void 
     <div className="card empty" style={{ marginTop: 8 }}>
       <div style={{ display: 'flex', justifyContent: 'center', gap: 0 }}>
         {DEMO.map((k, i) => (
-          <motion.span
+          <span
             key={k}
-            style={{ marginLeft: i ? -10 : 0, borderRadius: 14, boxShadow: '0 0 0 2px #0b0e14', display: 'inline-flex', zIndex: DEMO.length - i }}
-            initial={{ opacity: 0, y: 12, rotate: -8 }}
-            animate={{ opacity: 1, y: [0, -3, 0], rotate: (i - 3.5) * 3 }}
-            transition={{ opacity: { delay: i * 0.05 }, rotate: { type: 'spring', delay: i * 0.05 }, y: { duration: 3 + i * 0.3, repeat: Infinity, ease: 'easeInOut' } }}
+            className="bob"
+            style={{ marginLeft: i ? -10 : 0, borderRadius: 14, boxShadow: '0 0 0 2px #0b0e14', display: 'inline-flex', zIndex: DEMO.length - i, rotate: `${(i - 3.5) * 3}deg`, animationDuration: `${3 + i * 0.3}s` }}
           >
             <Logo brandKey={k} size={40} />
-          </motion.span>
+          </span>
         ))}
       </div>
       <h3>Nothing tracked yet</h3>

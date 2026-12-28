@@ -2,6 +2,8 @@ import { ArrowCounterClockwise, BellRinging, Copy, DownloadSimple, Eye, EyeSlash
 import { Switch } from '../components/Switch';
 import { MIN_CODE, formatCode, markCopied, parseCode, restoreFromCode, setOwnCode, useBackup } from '../lib/backup';
 import { disablePush, enablePush, testPush, usePushStatus } from '../lib/push';
+import { glassSupported } from '../glass/engine';
+import { setTilt, tiltAvailable, tiltWanted } from '../glass/tilt';
 import { useRef, useState } from 'react';
 import { CURRENCIES } from '../lib/model';
 import { actions, exportJSON, getState, importJSON, useStore } from '../lib/store';
@@ -14,6 +16,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
   const [wipe, setWipe] = useState(false);
   const push = usePushStatus();
   const [want, setWant] = useState(false);
+  const [tilt, setTiltOn] = useState(tiltWanted);
   const ending = useStore((s) => s.items.filter((i) => i.kind === 'sub' && i.endsOn).length);
   const hookUrl = `${location.origin}${location.pathname}#/hook?sms=`;
 
@@ -100,6 +103,27 @@ export function Settings({ onClose }: { onClose: () => void }) {
       </div>
       {push === 'blocked' && <p className="hint">Allow notifications for Bleu in your phone’s Settings.</p>}
       {push === 'on' && <p className="hint num">{ending ? `9:00, three days before, the day before and on the last day · ${ending} tracked` : '9:00, three days before, the day before and on the last day'}</p>}
+
+      {tiltAvailable && glassSupported && (
+        <>
+          <div className="form-label">Glass</div>
+          <div className="group">
+            <div className="field">
+              <label htmlFor="s-tilt">Light follows tilt</label>
+              <Switch
+                id="s-tilt"
+                on={tilt}
+                onChange={async (on) => {
+                  setTiltOn(on);
+                  const got = await setTilt(on);
+                  setTiltOn(got);
+                  if (on && !got) toast({ text: 'Motion access wasn’t allowed', tone: 'warn' });
+                }}
+              />
+            </div>
+          </div>
+        </>
+      )}
 
       <div className="form-label">Data</div>
       <div className="group">

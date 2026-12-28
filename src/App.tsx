@@ -1,11 +1,12 @@
 import { GearSix } from '@phosphor-icons/react';
-import { AnimatePresence, motion } from 'motion/react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { MotionConfig } from 'motion/react';
+import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Dock, type Tab } from './components/Dock';
 import type { AddKind } from './components/KindSeg';
 import { tintFor } from './components/Items';
 import { Sheet } from './components/Sheet';
 import { Toaster } from './components/Toaster';
+import { mountPage, showPage } from './glass/engine';
 import { Glass, Wallpaper } from './glass/Glass';
 import { monthName } from './lib/date';
 import { runHook } from './lib/hook';
@@ -46,6 +47,19 @@ export default function App() {
   const currency = useStore((s) => s.settings.currency);
   const [tab, setTab] = useState<Tab>(tabFromHash);
   const [sheet, setSheet] = useState<SheetState>(null);
+  const page = useRef<HTMLElement>(null);
+  // The dock answers at once; building the new screen may take a few frames and mustn't hold it up.
+  const screen = useDeferredValue(tab);
+  const was = useRef(screen);
+  useLayoutEffect(() => {
+    showPage(screen);
+    // together with the new screen, or the old one would jump to its top first
+    if (was.current !== screen) window.scrollTo({ top: 0 });
+    was.current = screen;
+  }, [screen]);
+
+  // The glass above the page bends a picture of it.
+  useEffect(() => (page.current ? mountPage(page.current) : undefined), []);
 
   // Shortcuts entry point + back/forward between tabs
   useEffect(() => {
@@ -72,7 +86,6 @@ export default function App() {
     if (t === tab) return window.scrollTo({ top: 0, behavior: 'smooth' });
     history.replaceState(null, '', `#/${t}`);
     setTab(t);
-    window.scrollTo({ top: 0 });
   };
 
   const open = useCallback((id: string) => setSheet({ type: 'detail', id }), []);
@@ -100,47 +113,30 @@ export default function App() {
   const currentDebt = sheet && (sheet.type === 'debt' || sheet.type === 'editDebt') ? debts.find((x) => x.id === sheet.id) : undefined;
 
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       <Wallpaper colors={glow} />
 
       <div className="top-fade" aria-hidden />
-      <main className="app">
+      <main ref={page} className="app">
         <header className="topbar">
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.h1
-              key={tab}
-              className="title"
-              initial={{ opacity: 0, y: 8, filter: 'blur(4px)' }}
-              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-              exit={{ opacity: 0, y: -6, filter: 'blur(4px)' }}
-              transition={{ duration: 0.22 }}
-            >
-              {TITLES[tab]}
-            </motion.h1>
-          </AnimatePresence>
+          <h1 key={screen} className="title page-in">
+            {TITLES[screen]}
+          </h1>
           <Glass as="button" radius="pill" tone="clear" press className="icon-btn" aria-label="Settings" onClick={() => setSheet({ type: 'settings' })}>
             <GearSix size={20} />
           </Glass>
         </header>
 
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={tab}
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ type: 'spring', stiffness: 380, damping: 36 }}
-          >
-            {tab === 'overview' && <Overview items={items} debts={debts} currency={currency} onOpen={open} onOpenDebt={openDebt} onAdd={add} onPay={pay} onRestore={() => setSheet({ type: 'settings' })} />}
-            {tab === 'calendar' && <Calendar items={items} currency={currency} onOpen={open} />}
-            {tab === 'insights' && <Insights items={items} currency={currency} onOpen={open} />}
-          </motion.div>
-        </AnimatePresence>
+        <div key={screen} className="page-in">
+          {screen === 'overview' && <Overview items={items} debts={debts} currency={currency} onOpen={open} onOpenDebt={openDebt} onAdd={add} onPay={pay} onRestore={() => setSheet({ type: 'settings' })} />}
+          {screen === 'calendar' && <Calendar items={items} currency={currency} onOpen={open} />}
+          {screen === 'insights' && <Insights items={items} currency={currency} onOpen={open} />}
+        </div>
       </main>
 
-      <Dock tab={tab} onTab={goTab} onAdd={() => add('sub')} />
+      <Dock tab={tab} onTab={goTab} onAdd={() => add('sub')} adding={sheet?.type === 'add'} />
 
-      <Sheet open={sheet?.type === 'add' || sheet?.type === 'edit' || (sheet?.type === 'editDebt' && !!currentDebt)} onClose={close} id="editor" tall>
+      <Sheet open={sheet?.type === 'add' || sheet?.type === 'edit' || (sheet?.type === 'editDebt' && !!currentDebt)} onClose={close} id="editor" tall fromAdd={sheet?.type === 'add'}>
         {sheet?.type === 'add' && sheet.kind === 'debt' && (
           <DebtEditor key="add-debt" currency={currency} onDone={close} onKind={(k) => setSheet({ type: 'add', kind: k })} />
         )}
@@ -169,6 +165,6 @@ export default function App() {
       </Sheet>
 
       <Toaster />
-    </>
+    </MotionConfig>
   );
 }

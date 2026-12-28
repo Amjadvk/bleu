@@ -19,20 +19,18 @@ export function LogoCluster({ items, weights, width = 132, height = 112 }: { ite
         <motion.div
           key={b.item.id}
           style={{ position: 'absolute', left: b.x - b.r, top: b.y - b.r, width: b.r * 2, height: b.r * 2, touchAction: 'none' }}
-          initial={{ scale: 0, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1, y: [0, -2.5, 0] }}
-          transition={{
-            scale: { type: 'spring', stiffness: 380, damping: 18, delay: 0.08 + i * 0.045 },
-            opacity: { duration: 0.2, delay: 0.08 + i * 0.045 },
-            y: { duration: 3.2 + (i % 3) * 0.7, repeat: Infinity, ease: 'easeInOut', delay: i * 0.3 },
-          }}
           drag
           dragSnapToOrigin
           dragElastic={0.6}
           dragTransition={{ bounceStiffness: 500, bounceDamping: 14 }}
           whileDrag={{ scale: 1.15, zIndex: 5 }}
         >
-          <Logo item={b.item} size={b.r * 2} className="bubble" />
+          {/* CSS animations: they run off the main thread, so they cost nothing while other things move */}
+          <span className="bubble-in" style={{ animationDelay: `${0.04 + i * 0.03}s` }}>
+            <span className="bob" style={{ animationDuration: `${3.2 + (i % 3) * 0.7}s`, animationDelay: `${i * -0.3}s` }}>
+              <Logo item={b.item} size={b.r * 2} className="bubble" />
+            </span>
+          </span>
         </motion.div>
       ))}
     </div>

@@ -118,7 +118,7 @@ export function LoanCard({ item, currency, onOpen, onPay }: { item: Item; curren
         </div>
         <div className="loan-progress">
           <div className="meter">
-            <motion.span initial={{ width: 0 }} animate={{ width: `${s.progress * 100}%` }} transition={{ type: 'spring', stiffness: 120, damping: 22 }} />
+            <span style={{ width: `${s.progress * 100}%` }} />
           </div>
           <div className="loan-meta num">
             <span>

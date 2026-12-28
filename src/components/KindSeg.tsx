@@ -1,21 +1,22 @@
-import { motion } from 'motion/react';
 import { Glass } from '../glass/Glass';
+import { LensBar, type LensOption } from '../glass/LensBar';
 import type { Kind } from '../lib/catalog';
 
 export type AddKind = Kind | 'debt';
 
-const LABEL: Record<AddKind, string> = { sub: 'Subscription', emi: 'EMI', debt: 'Debt' };
+const OPTIONS: LensOption<AddKind>[] = (
+  [
+    ['sub', 'Subscription'],
+    ['emi', 'EMI'],
+    ['debt', 'Debt'],
+  ] as const
+).map(([id, label]) => ({ id, label, view: () => <span>{label}</span> }));
 
 /** Subscription / EMI / Debt switch at the top of the Add sheet. */
 export function KindSeg({ value, onChange }: { value: AddKind; onChange: (k: AddKind) => void }) {
   return (
-    <Glass radius="pill" className="seg" role="tablist" style={{ marginBottom: 12 }}>
-      {(['sub', 'emi', 'debt'] as const).map((k) => (
-        <button key={k} role="tab" aria-selected={value === k} onClick={() => onChange(k)}>
-          {value === k && <motion.span layoutId="kind-pill" className="seg-pill" transition={{ type: 'spring', stiffness: 460, damping: 34 }} />}
-          <span style={{ position: 'relative' }}>{LABEL[k]}</span>
-        </button>
-      ))}
+    <Glass radius="pill" layer="sheet" className="seg" style={{ marginBottom: 12 }}>
+      <LensBar options={OPTIONS} value={value} onChange={onChange} cell="seg-cell" growX={16} growY={14} zoom={0.12} remember="kind" />
     </Glass>
   );
 }

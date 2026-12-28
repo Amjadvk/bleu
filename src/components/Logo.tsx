@@ -41,7 +41,7 @@ export function Logo({ item, brandKey, name, color, domain, icon: iconUrl, size 
     return (
       <span
         className={`logo logo-img ${className}`}
-        style={{ width: size, height: size, borderRadius: radius, boxShadow: `0 6px 18px -6px ${tint}88, inset 0 0 0 1px rgba(255,255,255,.1)` }}
+        style={{ width: size, height: size, borderRadius: radius, boxShadow: `0 6px 18px -6px ${tint}88, inset 0 0 0 1px rgba(255,255,255,.1)`, ['--tint' as never]: tint }}
         aria-hidden
       >
         <img src={icon} alt="" width={size} height={size} draggable={false} referrerPolicy="no-referrer" onError={() => icon === app && setBroken(app)} />

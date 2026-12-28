@@ -4,6 +4,9 @@ import { moneyParts } from '../lib/money';
 
 const hasFraction = (n: number) => Math.abs(n - Math.round(n)) > 0.004;
 
+// Totals already shown since launch don't roll up from zero again on every visit.
+const shown = new Set<string>();
+
 /** Large money figure that rolls between values. Size steps down for long numbers so it never clips. */
 export function Amount({ value, currency, className = '', max = 40 }: { value: number; currency: string; className?: string; max?: number }) {
   const wholeRef = useRef<HTMLSpanElement>(null);
@@ -15,8 +18,11 @@ export function Amount({ value, currency, className = '', max = 40 }: { value: n
   const size = Math.min(max, len <= 6 ? 40 : len <= 8 ? 34 : len <= 10 ? 29 : 25);
 
   useEffect(() => {
-    const from = last.current;
+    const id = `${value} ${currency}`;
+    const from = last.current || (shown.has(id) ? value : 0);
     last.current = value;
+    shown.add(id);
+    if (from === value) return;
     const ctl = animate(from, value, {
       duration: 0.9,
       ease: [0.22, 1, 0.36, 1],

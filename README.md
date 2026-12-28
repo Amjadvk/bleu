@@ -94,21 +94,21 @@ widget) can read it. No code, key, token or id is needed:
 
 ## Liquid glass
 
-`src/glass/` renders real refraction in every browser with WebGL2, Safari included. The optics are ported from [CRYSTAL by zerowing.in](https://zerowing.in/crystal/), its zero-frost "blown-crystal" recipe: every piece is a solid glass slab with rounded edges and a gently domed crown, ray-traced from a camera in front of it. Light refracts in, crosses the slab (with one internal bounce where it can't get out), refracts out and lands on the background, so the background magnifies and smears at the rim, with a slight colour split. Fresnel reflection of a studio softbox, a specular highlight and a soft rim light (`SHEEN` 0.82) finish it. CRYSTAL's tokens: depth 1.08, dome 0.22, IOR 1.48, chroma 0.015, no frost, no tint.
+`src/glass/` renders real refraction in every browser with WebGL2, Safari included, after iOS 26. Glass is only on the layer you operate (dock, buttons, segmented controls, sheets, toasts); cards stay plain light panels.
 
-- WebGL can't read the page, so the glass bends the app's background. `engine.ts` paints it on a fixed full-screen canvas: Bleu's original near-black with three soft glows in the colours of the biggest active subscriptions (`setWallpaperColors`).
-- Each `<Glass>` gets a small canvas with its refracted slice of that wallpaper. All pieces share one WebGL context. A frame loop redraws a piece only while it moves.
-- Tones: `clear` (icon buttons, the tab lens) and `regular` (bars) use CRYSTAL's tokens as they are. `dense` (sheets, toasts) keeps some frost and a dark tint, because those sit over cards the shader can't see and need legible text; its crown is flat, which lets the shader skip tracing the big flat middle.
-- Glass renders at most at 1.5× pixel density, like CRYSTAL, since each pixel is ray-traced. The CSS highlight layers (`::before`, `::after`) are off on WebGL glass so they don't haze it; they remain for the fallback.
-- Content cards are not refracting glass, just faint light panels.
-- Tab bar (`components/Dock.tsx`), after iOS 26: the selection is a lens (a glass piece of its own, nested on the bar as in CRYSTAL's dock nav) holding a copy of the tabs in their selected style, so only what's inside it turns blue. Pressing grows it past the bar into a clear bubble that magnifies the tabs. Dragging slides it between tabs, and letting go picks the tab under the finger. The real tabs fade where the lens passes, so the two copies never double up.
-- Glass buttons with `press` (the + button, Settings, calendar arrows) swell under the finger and the shader brightens them, instead of shrinking.
-- Web pages can't read the live pixels behind an element in Safari, so glass can't bend the page's own content the way iOS does. The tab lens gets around this by drawing its own content.
-- Without WebGL2, or with Reduce Transparency on, glass falls back to a frosted panel.
+- **What it bends** (`engine.ts`, `snapshot.ts`). A page can't read its own pixels, so the glass has two sources: the app's background, which `engine.ts` paints (near-black with three soft glows in the colours of the biggest subscriptions), and a picture of the page. `snapshot.ts` makes that picture by copying `main.app` and its styles into an SVG `<foreignObject>`, which WebKit and Chrome both allow in WebGL. It is retaken once nothing has moved for a moment after a change, and uploaded in strips so no single frame is long. Each tab keeps its last picture. Scrolling just moves it. Pictures from other sites are inlined first. Google's favicons can't be read, so those logos become a tile in the brand's colour. If a capture fails, the glass bends the background only.
+- **Layers.** `layer="page"` glass is part of the page and bends the background. `float` hovers over the page (dock, sheets, toasts) and bends both. `sheet` sits on a sheet.
+- **Optics.** A thin slab whose edge curves down like a lens. Snell's law bends light inside that edge band only, so the middle stays calm. A hairline rim is brightest towards the light and on the opposite side. A finger lights the glass from inside, and the rims near it. The numbers are in `TONES` and `LIFTED`.
+- **The lens** (`LensBar.tsx`) marks the choice in the dock and the segmented controls. Holding lifts it into a magnifying bubble, dragging stretches it with speed, letting go picks the nearest choice. The bar's glass draws the lens and every label itself, from pictures of the row, so the labels bend and split into colours at its edge and nothing on the page changes while it moves.
+- **Motion.** `press` buttons swell and lean after the finger. The + button grows into the Add sheet. The switch knob turns into a drop of clear glass while held. Reduce Motion turns the stretching off.
+- **Tilt** (`tilt.ts`, off by default, in Settings on phones) turns the light with the phone. iOS asks for permission, and can ask again after a launch.
+- **Staying smooth.** The dock is drawn straight to the screen by one WebGL canvas (`mountStage`). Other pieces share a second context and are copied into a small canvas each; copying is the dear part, so keep moving things on the stage. A frame reads all positions first, then draws only what changed, and the loop stops when nothing moves. Glass on a sheet rides along while the sheet moves and is redrawn once it settles.
+- **Animations.** Animate `transform` and `opacity` only, never `width`, `height`, `filter` or `backdrop-filter`. Entrances and idle motion are CSS keyframes (end of `index.css`), so they keep going while a new screen is being built.
+- Without WebGL2, or with Reduce Transparency on, glass falls back to a frosted or solid panel.
 
 ## App icon
 
-`design/app-icon.webp` is the source. The PNGs in `public/` are made from it with `sips`. iOS caches home-screen icons: remove the app from the Home Screen and add it again to see a new one.
+`design/app-icon.webp` is the source. The PNGs in `public/` are made from it with `sips`. iOS caches home-screen icons and shows a new one only after the app is removed and added again. **Removing it erases its data on the phone**, so only do that with the backup code from Settings saved and tested.
 
 ## iOS Shortcuts hook (phase 2 groundwork)
 

@@ -1,5 +1,4 @@
 import { CURRENCIES } from './model';
-import { useStore } from './store';
 
 const cache = new Map<string, Intl.NumberFormat>();
 
@@ -62,7 +61,3 @@ export function compact(n: number, currency: string): string {
 }
 
 const trim = (n: number) => (n >= 100 ? Math.round(n).toString() : n.toFixed(1).replace(/\.0$/, ''));
-
-export function useCurrency() {
-  return useStore((s) => s.settings.currency);
-}

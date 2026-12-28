@@ -1,4 +1,4 @@
-import { addDays, addMonths, diffDays, indexOnOrAfter, monthEnd, monthStart, occurrence, perMonth, today, type ISODate } from './date';
+import { addDays, addMonths, indexOnOrAfter, monthEnd, monthStart, occurrence, perMonth, today, type ISODate } from './date';
 import type { Item } from './model';
 
 const MONTHLY = { every: 1, unit: 'month' as const };
@@ -121,10 +121,6 @@ export function monthlyCost(i: Item): number {
   return isEmi(i) ? i.amount : i.amount * perMonth(i.cycle);
 }
 
-export function daysUntil(d: ISODate, now: ISODate = today()) {
-  return diffDays(d, now);
-}
-
 // ---------- Loans ----------
 
 /** Standard reducing-balance EMI. rate is annual percent. */
@@ -170,12 +166,6 @@ export function debtFreeDate(items: Item[]): ISODate | null {
   const loans = items.filter((i) => isEmi(i) && !isClosed(i));
   if (!loans.length) return null;
   return loans.map((i) => loanStats(i).lastDate).sort().at(-1)!;
-}
-
-export function monthsBetween(a: ISODate, b: ISODate): number {
-  const [ay, am] = a.split('-').map(Number);
-  const [by, bm] = b.split('-').map(Number);
-  return (by - ay) * 12 + (bm - am);
 }
 
 /** Date of occurrence k for an item (installment k for EMIs). */
